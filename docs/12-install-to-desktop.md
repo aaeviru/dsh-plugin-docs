@@ -149,10 +149,10 @@ grep -oE 'from "@deepseek-ai/[^"]+"' bundle/lib/index.js | sort -u
 plugin_manager { action: "install_bundle", target: "F:\\codex-work\\dist\\<name>-<version>.tgz" }
 ```
 
-或者在 PowerShell 中用 CLI 安装：
+或者在 PowerShell 中先启动一次 DSH Desktop 初始化 `desktop` profile 并完全退出，再用 **Desktop 自带的 `dsh.cmd`**（不要用普通全局 `dsh` CLI，它会拒绝保留名 `desktop`）传入 `.tgz` 绝对路径安装：
 
 ```powershell
-dsh plugin --profile desktop add 'F:\codex-work\dist\<name>-<version>.tgz'
+& '<DSH Desktop 安装目录>\resources\runtime\cli\bin\dsh.cmd' plugin --profile desktop add 'F:\codex-work\dist\<name>-<version>.tgz'
 ```
 
 安装器负责写 profile 的依赖与 `dsh.profile.bundles`，并执行包管理安装。**不要手写 profile 的 `package.json` 或 `cordis.patch.yml` 来修补安装。**

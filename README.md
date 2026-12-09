@@ -47,7 +47,7 @@
 
 当前独立的外部插件仓库（如 `dsh-media-library`、`dsh-downloader`）已统一采用 **独立仓库 + 只读 `deepseek-harness` 参考检出**（已验证至 `dsh-v0.2.2-rc.5`）：
 
-- 不向 `deepseek-harness` 写入源码，也不修改其 `tsconfig.*.json` 或 `pnpm-lock.yaml`；
+- 不向 `deepseek-harness` 写入源码，也不修改其 `tsconfig.*.json` 或 `pnpm-lock.yaml`（前提：只读 `deepseek-harness` 已执行过 `pnpm install --frozen-lockfile && pnpm run build:artifacts`，并通过 `DSH_HARNESS_DIR` 指定路径）；
 - 通过插件仓内 `./scripts/build-bundle.sh` 软链只读构建产物、运行本仓 `scripts/generate-typert.ts` 并产出 `bundle/`；
 - 通过 `./scripts/pack.sh` 打出 `.tgz` 并在隔离 `DSH_HOME` profile 中冷安装验收（见 [12](docs/12-install-to-desktop.md)、[13](docs/13-link-vs-copy.md)）。
 

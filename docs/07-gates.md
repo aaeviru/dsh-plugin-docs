@@ -1,7 +1,9 @@
 # 07 门禁清单：按这个顺序跑
 
 > **独立插件仓库 vs 源码树内门禁**：
-> - **独立外部插件仓库**（`dsh-media-library`、`dsh-downloader`）不进入 `deepseek-harness` workspace，在插件仓内按顺序运行：`./scripts/build-bundle.sh` → 类型检查与单测（如 `./scripts/verify.sh` 或 `./node_modules/.bin/vitest run --coverage`）→ `./scripts/pack.sh` → 隔离 profile 冷安装验收（`./scripts/verify-web.sh` 或 `./scripts/verify-install.sh`）。
+> - **独立外部插件仓库**不进入 `deepseek-harness` workspace，各仓按各自验证入口执行：
+>   - `dsh-media-library`：单入口 `./scripts/verify.sh`（自动串联 Git 卫生、版本号一致、`build-bundle.sh`、类型检查/单测、`pack.sh`、隔离 `DSH_HOME` 冷安装与 Playwright 端到端验证）。
+>   - `dsh-downloader`：依次执行 `./scripts/build-bundle.sh` → `./node_modules/.bin/vitest run --coverage` → `oxlint` → `./scripts/pack.sh` → `./scripts/verify-install.sh`（`verify-install.sh` 内部重打包并校验非 `link:` 布局、无宿主污染与独立 Node 导入）。
 > - 下文 1–7 节记录 **DSH 源码树内（in-tree monorepo）** 开发时的门禁顺序与报错速查。
 
 ## 顺序很重要

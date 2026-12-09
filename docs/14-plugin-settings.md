@@ -171,15 +171,19 @@ export function SettingsPage({ view, form, t, download }: PluginConfigViewProps 
 
 **原因**：Plugins 页的包/行来自 profile 已安装的 bundle；overlay 插入的是实验行，不是 package。
 
-**修法**：验证设置页时，先打包 `.tgz` 再临时装进隔离 profile（不要使用 `link:` 目录安装，避免依赖未解析，见 [12](12-install-to-desktop.md)、[13](13-link-vs-copy.md)）：
+**修法**：验证设置页时，先打包 `.tgz`，再创建临时隔离 `DSH_HOME`（避免污染日常 `~/.dsh/profiles/web`）并用 `.tgz` 绝对路径安装（不要使用 `link:` 目录安装，避免依赖未解析，见 [12](12-install-to-desktop.md)、[13](13-link-vs-copy.md)）：
 
 ```sh
 ./scripts/pack.sh
-dsh plugin --profile web add ./dist/<name>-<version>.tgz
-# 或 plugin_manager install_bundle ./dist/<name>-<version>.tgz
+export DSH_HOME="$(mktemp -d)"
+# 在临时隔离目录内初始化 web profile 并安装 .tgz 绝对路径
+dsh --profile web --from-default-profile web
+dsh plugin --profile web add "$(pwd)/dist/<name>-<version>.tgz"
+# 若通过运行中的 DSH 调用 plugin_manager，target 也必须传绝对路径（rc.5 的 parseInstallSpec 会拒绝相对路径）
+# plugin_manager { action: "install_bundle", target: "/abs/path/to/dist/<name>-<version>.tgz" }
 ```
 
-验完卸载。**实测卸载后 profile patch 里会留下孤立的 `- id: downloader` override**；要手工清掉（见坑 6）。
+验完清理临时 `DSH_HOME`（若安装到了复用的 profile，卸载后 profile patch 里会留下孤立的 `- id: downloader` override，需手工清掉，见坑 6）。
 
 ### 坑 6：卸载残留
 
