@@ -1,5 +1,9 @@
 # 07 门禁清单：按这个顺序跑
 
+> **独立插件仓库 vs 源码树内门禁**：
+> - **独立外部插件仓库**（`dsh-media-library`、`dsh-downloader`）不进入 `deepseek-harness` workspace，在插件仓内按顺序运行：`./scripts/build-bundle.sh` → 类型检查与单测（如 `./scripts/verify.sh` 或 `./node_modules/.bin/vitest run --coverage`）→ `./scripts/pack.sh` → 隔离 profile 冷安装验收（`./scripts/verify-web.sh` 或 `./scripts/verify-install.sh`）。
+> - 下文 1–7 节记录 **DSH 源码树内（in-tree monorepo）** 开发时的门禁顺序与报错速查。
+
 ## 顺序很重要
 
 先包内构建，再单包门禁，最后聚合。**别一上来跑全量**，很慢且报错难定位。
@@ -85,7 +89,7 @@ pnpm run build:check                       # host + client 两个聚合
 | `client bundle purity: ...` | 值导入了别的插件 |
 | `missing ## Summary` / `## Model Experience` / `## Known Limitations` | README 缺章节 |
 | `locale: ENOENT ... en.json` | 没有 locale 元数据 |
-| `has no workspace version 0.2.2-alpha.3` | `version` 不是工作区版本 |
+| `has no workspace version 0.2.2-rc.5`（旧基线曾报 `0.2.2-alpha.3`） | 源码树内包的 `version` 不是当前工作区版本 |
 | `must declare "license": "MIT"` | 缺 license |
 | `cannot be generated`（tsconfig paths） | 包名 ≠ 目录名，要手写别名 |
 | `... is stale`（gen-*） | 生成物没重新生成 |

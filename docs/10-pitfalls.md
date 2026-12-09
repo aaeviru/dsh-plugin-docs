@@ -4,11 +4,11 @@
 
 ---
 
-### 1. 五个文件建完，构建不出来
+### 1. 五个文件建完，构建不出来（源码树内）
 
 **现象**：`lib/` 里没有产物，或构建找不到入口。
 **原因**：客户端入口是 tsc 产物 `lib/types/client/index.js`，没有 `tsconfig.json` 就没有它。
-**修法**：补 `tsconfig.json` + 在 `tsconfig.client.json` 注册。见 [01](01-skeleton.md)。
+**修法**：源码树内包补 `tsconfig.json` + 在 `tsconfig.client.json` 注册（见 [01](01-skeleton.md)）；独立插件仓库在仓内维护 `tsconfig.host.json` / `tsconfig.client.json` 并运行 `./scripts/build-bundle.sh`，不要改 `deepseek-harness`。
 
 ---
 
@@ -51,11 +51,11 @@
 
 ---
 
-### 7. `has no workspace version 0.2.2-alpha.3`
+### 7. `has no workspace version <当前工作区版本>`（源码树内，早期曾见 `0.2.2-alpha.3`）
 
 **现象**：`verify-npm-install-layout` 失败。
-**原因**：`version: "0.0.0"`。
-**修法**：改成工作区版本（跟其它包一致）。
+**原因**：`version: "0.0.0"` 或与当前 workspace 版本不一致。
+**修法**：源码树内包改成当前工作区版本（跟其它包一致）；独立插件仓库按自身 semver 版本并在 `bundle/package.json` 声明 `engines.dsh`。
 
 ---
 
@@ -65,11 +65,11 @@
 
 ---
 
-### 9. `cannot be generated`（tsconfig paths）
+### 9. `cannot be generated`（tsconfig paths，源码树内）
 
 **现象**：`gen-tsconfig-paths --check` 失败。
 **原因**：包名 `dsh-experimental-hello-page` 和目录名 `hello-page` 不一致，生成器跳过。
-**修法**：在 `tsconfig.base.json` 的 `paths` 手写两条别名。见 [01](01-skeleton.md)。
+**修法**：仅源码树内开发需要在 `tsconfig.base.json` 的 `paths` 手写别名（见 [01](01-skeleton.md)）；独立插件仓库不修改 `deepseek-harness`。
 
 ---
 
@@ -113,7 +113,7 @@
 ### 15. `locator.click()` 超时，但元素可见
 
 **原因**：全屏遮罩挡住，Playwright 只报 timeout。
-**修法**：`document.elementFromPoint()` 定位遮挡元素；本次是两个首启弹窗，`Escape` 关掉。见 [09](09-verification.md)。
+**修法**：用 `document.elementFromPoint()` 定位遮挡元素。早期弹窗有时可用 `Escape` 关掉，但在 `0.2` 预览版中 "Preview Notice" 遮罩**必须点击 `Continue` 按钮**（`Escape` 无效），请统一使用 [坑 22](#22-首启弹窗不是-escape-能关的) 的循环处理写法。见 [09](09-verification.md)。
 
 ---
 
@@ -132,9 +132,7 @@
 
 ---
 
----
-
-### 18. overlay 按包名插入报 `ERR_MODULE_NOT_FOUND`
+### 18. overlay 按包名插入报 `ERR_MODULE_NOT_FOUND`（源码树内）
 
 **现象**：`dsh web --patch <overlay>` 启动时提示 `1 entry did not activate`，错误是找不到包，且提示路径指向 `<DSH_HOME>/profiles/web/`。
 **原因**：加载器经 tsx 用 `tsconfig.base.json` 的 `paths` 解析包名，而该包没有别名（`gen-tsconfig-paths` 只处理「包名与目录同名」的包）。
@@ -146,7 +144,7 @@
 
 **现象**：`typert-loader: ... TYPERT manifest names package "old-name" — the manifest must be owned by the package that exports it`，插件不激活。
 **原因**：`lib/typert.host.js` / `lib/typert.remote-client.js` 是**生成物**，里面写死了生成时的包名；改 `package.json` 的 `name` 之后没有重新生成。
-**修法**：重跑 `pnpm exec tsx scripts/generate-typert.ts`，确认产物里的包名已更新，再重新构建。
+**修法**：独立插件仓库运行本仓 `./scripts/build-bundle.sh`（内部调用本仓 `scripts/generate-typert.ts`）；源码树内包重跑 `pnpm exec tsx scripts/generate-typert.ts`，确认产物里的包名已更新，再重新构建。
 
 ---
 
@@ -155,8 +153,6 @@
 **现象**：客户端打包失败，错误指出某个 `lib/typert.remote-client.js` 是 experimental input。
 **原因**：隔离门禁按**包名前缀**判断实验身份（`@deepseek-ai/dsh-experimental-*`）。包叫别的名字时会被当成正式包，正式包的客户端 bundle 不允许引用实验目录里的产物。
 **修法**：把包名改成带 `dsh-experimental-` 前缀（与 hello-page 一致）；客户端里不要用包名自引 `xxx/types`，改用相对源码路径。
-
----
 
 ---
 
@@ -201,19 +197,19 @@ clientBundle(import.meta.dirname, ['lib/types/index.js'], {
 
 ---
 
-### 24. `rsync --delete` 会把仓库独有的目录删掉
+### 24. `rsync --delete` 会把仓库独有的目录删掉（旧源码树同步流程）
 
-**现象**：从源码目录同步回独立仓库后，仓库里的 `bundle/`（或其他只存在于仓库的产物目录）整块消失，还被一起提交了。
+**现象**：早期在源码树和独立仓库之间同步时，仓库里的 `bundle/`（或其他只存在于仓库的产物目录）整块消失，还被一起提交了。
 **原因**：`--delete` 让目标与源完全一致，源里没有的目录就被删除。
-**修法**：同步时显式排除：`rsync -a --delete --exclude bundle --exclude .env ...`；提交后核对 `git ls-files <dir> | wc -l` 与磁盘文件数。
+**修法**：当前独立插件仓库已不再向 `deepseek-harness` 同步源码，直接在本仓构建；若偶发使用 `rsync`，显式排除 `--exclude bundle --exclude .env`，提交后核对 `git ls-files <dir> | wc -l` 与磁盘文件数。
 
 ---
 
 ### 25. 独立仓库装依赖：位置和 lockfile
 
 **现象**：在插件仓库目录里跑 `pnpm install` / `npm install` 失败（`EUNSUPPORTEDPROTOCOL: workspace:*` 或找不到 workspace）。
-**原因**：`workspace:*` 只在 pnpm workspace 内解析；插件的真身虽然是独立仓库，但它被符号链接或复制进了 harness 的 `packages/*/*`。
-**修法**：在 **harness 根目录**跑 `pnpm install --filter <包名>`。副作用是根 `pnpm-lock.yaml` 多一条 importer 记录 —— **这条不要提交**，CI 上没有该目录。
+**原因**：`workspace:*` 只在 pnpm workspace 内解析；独立插件仓库不直接作为 pnpm workspace 子包安装。
+**修法**：独立插件仓库通过 `./scripts/build-bundle.sh` 将只读 `deepseek-harness` 构建产物软链到本地 `node_modules/`，额外第三方库安装到已忽略的 `node_modules/.standalone-deps`（不改动 `deepseek-harness/pnpm-lock.yaml`）。仅在旧的源码树内挂载模式下才需在 harness 根目录跑 `pnpm install --filter <包名>`，且不得提交由此产生的 `pnpm-lock.yaml` 变更。
 
 ---
 

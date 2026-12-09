@@ -1,5 +1,8 @@
 # 01 包骨架：一个能构建的插件包需要什么
 
+> **适用范围**：本篇记录 **DSH 源码树内（in-tree monorepo）** 的包注册方式（`packages/experimental/hello-page/`）。
+> 若开发独立外部插件仓库（如 `dsh-media-library`、`dsh-downloader`），**不要修改** `deepseek-harness` 的 `tsconfig.client.json` 或 `tsconfig.base.json`；改为在插件仓库内维护可移植的 `tsconfig.host.json` / `tsconfig.client.json`，由 `./scripts/build-bundle.sh` 将只读 `deepseek-harness` 构建产物软链到本地 `node_modules/` 后独立构建。
+
 ## 最容易踩的坑
 
 > **只写 `package.json` + `tsdown.config.ts` + `src/` 是构建不出来的。**

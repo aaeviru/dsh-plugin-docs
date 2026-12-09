@@ -20,7 +20,7 @@
 | 检查 | 怎么查 | 为什么 |
 |---|---|---|
 | 有没有 `lib/` 产物 | `ls lib/` 看 `index.js`、`client.js` | 包的 `exports` 指向 `lib/*`，profile 不编译 TypeScript |
-| 入口构建过不过 | `pnpm --filter <包名> run bundle` 退出码 0 | 全量构建过了 ≠ 包内 bundle 能过（见 [02](02-client-entry.md)） |
+| 入口构建过不过 | 独立插件仓跑 `./scripts/build-bundle.sh`（源码树内包跑 `pnpm --filter <包名> run bundle`）退出码 0 | 全量构建过了 ≠ 包内 bundle 能过（见 [02](02-client-entry.md)） |
 | 客户端依赖了什么 | `grep -o 'require("[^"]*")' lib/client.js \| sort -u` | 跨包值导入在别的机器上可能解析不到 |
 
 最后一条查的是客户端模块加载器请求的行：`react` 这类平台内置行须由目标版本提供；其他 `@deepseek-ai/*` 行也必须已注册且版本兼容。声明 npm peer 不能替客户端注册一行。
@@ -91,22 +91,35 @@ window.__ModuleLoader__.load({ id: "@deepseek-ai/dsh-experimental-hello-page", f
 
 把源码清单里的 `workspace:*` / `workspace:~` 改成目标宿主支持的真实版本范围，安装清单无需源码开发依赖。不要为了消除 workspace 协议而把宿主 peer 一并删掉。
 
-以 downloader 为例，`dsh-tools`、`dsh-typert-protocol`、`dsh-credentials`、`schemastery`、`zod` 和 `fast-xml-*` 都在源码打包配置中内联，不写进安装包的 `dependencies`。传给 `clientBundle` 的选项如下，完整接法见 downloader 的 [tsdown.config.ts](https://github.com/aaeviru/dsh-downloader/blob/main/tsdown.config.ts)：
+以 downloader 为例，除 `node:*` 内置模块和宿主 peer `@deepseek-ai/cordis` 外，其余运行期依赖（`dsh-tools`、`dsh-typert-protocol`、`dsh-credentials`、`schemastery`、`zod`、`fast-xml-*`）均通过谓词在 `tsdown` 中内联，并额外通过 `companions` 打包自包含的 `typert.host.js` / `typert.remote-client.js`，不写进安装包的 `dependencies`。完整接法见 downloader 的 [tsdown.config.ts](https://github.com/aaeviru/dsh-downloader/blob/main/tsdown.config.ts)：
 
 ```ts
 {
   lib: {
     deps: {
-      alwaysBundle: [
-        /^@deepseek-ai\/dsh-tools$/,
-        /^@deepseek-ai\/dsh-typert-protocol$/,
-        /^@deepseek-ai\/dsh-credentials$/,
-        /^@deepseek-ai\/schemastery$/,
-        /^zod$/,
-        /^fast-xml-/,
-      ],
+      alwaysBundle: (specifier: string) =>
+        !specifier.startsWith('node:') && specifier !== '@deepseek-ai/cordis',
     },
   },
+  companions: [
+    {
+      name: '@deepseek-ai/dsh-experimental-downloader/typert',
+      entry: {
+        'typert.host': 'lib/typert.host.src.js',
+        'typert.remote-client': 'lib/typert.remote-client.src.js',
+      },
+      outDir: 'lib',
+      format: ['esm'],
+      platform: 'node',
+      target: 'es2024',
+      fixedExtension: false,
+      dts: false,
+      clean: false,
+      deps: {
+        alwaysBundle: (specifier: string) => !specifier.startsWith('node:'),
+      },
+    },
+  ],
 }
 ```
 
@@ -219,7 +232,7 @@ git ls-files bundle | wc -l     # 与 find bundle -type f | wc -l 对比
 | 现象 | 原因 | 修法 |
 |---|---|---|
 | 安装了但界面里没有 | 少了 `dsh.bundle.patch`，或 row 的 `name` 写成了相对路径 | row 的 `name` 必须是包名 |
-| `Cannot find package '@deepseek-ai/...'` | 装的目录只有 `src/`，没有 `lib/` | 先在源码树 `pnpm --filter <包名> run bundle` |
+| `Cannot find package '@deepseek-ai/...'` | 装的目录只有 `src/`，没有 `lib/` | 先在插件仓执行 `./scripts/build-bundle.sh`（源码树内包执行 `pnpm --filter <包名> run bundle`） |
 | 安装被版本要求挡住 | `peerDependencies` 里仍有 `workspace:*` | 换成真实且兼容的版本范围；保留宿主 peer |
 | 页面白屏、控制台报模块行缺失 | 客户端请求了目标 profile 里不存在的 `@deepseek-ai/*` 行 | 对齐版本，或改用平台内置依赖 |
 | 侧栏有图标但点开空白 | 只注册了 `sidebar.panellist`，没注册 `main` | 两个座位要成套注册 |

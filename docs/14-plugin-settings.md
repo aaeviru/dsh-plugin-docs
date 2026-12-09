@@ -19,7 +19,7 @@
 - 把想让人改的字段标成 `.volatile()`，并在每次操作时用 `config.field.get()` 读当前值；
 - 如果这个插件是安装进 profile 的 bundle，就在客户端注册 `plugins.row.config`，用 Plugins 页传下来的 `form` 渲染自己的控件。
 
-本文基于 DSH `0.2.2-rc.1`（`fcc0ad462172522aaf5c93a7b2e01f6b9f0b0159`）和 `dsh-downloader` 0.6.0 的实测。相关源码：
+本文最初基于 DSH `0.2.2-rc.1`（`fcc0ad462172522aaf5c93a7b2e01f6b9f0b0159`）和 `dsh-downloader` 0.6.0 实测，后续已在 DSH `0.2.2-rc.5`（含 `dsh-media-library` 与 `dsh-downloader`）复验兼容。相关源码：
 
 - `packages/settings/settings/src/index.ts`：`describe()` / `update()` / `mutate()`、命名空间与 revision
 - `packages/settings/settings/src/schema.ts`：`volatileForm()`，决定哪些字段可编辑
@@ -171,14 +171,15 @@ export function SettingsPage({ view, form, t, download }: PluginConfigViewProps 
 
 **原因**：Plugins 页的包/行来自 profile 已安装的 bundle；overlay 插入的是实验行，不是 package。
 
-**修法**：验证设置页时，把构建产物临时装进 profile：
+**修法**：验证设置页时，先打包 `.tgz` 再临时装进隔离 profile（不要使用 `link:` 目录安装，避免依赖未解析，见 [12](12-install-to-desktop.md)、[13](13-link-vs-copy.md)）：
 
 ```sh
-dsh plugin --profile web add link:/path/to/plugin/bundle
-# 或 plugin_manager install_bundle link:/path/to/plugin/bundle
+./scripts/pack.sh
+dsh plugin --profile web add ./dist/<name>-<version>.tgz
+# 或 plugin_manager install_bundle ./dist/<name>-<version>.tgz
 ```
 
-验完卸载。**实测卸载后 profile patch 里会留下孤立的 `- id: downloader` override，`node_modules` 里也可能留下链接**；要手工清掉（见坑 6）。
+验完卸载。**实测卸载后 profile patch 里会留下孤立的 `- id: downloader` override**；要手工清掉（见坑 6）。
 
 ### 坑 6：卸载残留
 
@@ -214,10 +215,11 @@ dsh plugin --profile web add link:/path/to/plugin/bundle
 ## 验证清单
 
 ```sh
-# 构建产物（Typert + bundle）
-pnpm --filter @deepseek-ai/dsh-experimental-downloader run bundle
-./node_modules/.bin/tsc -b packages/experimental/dsh-downloader
-pnpm vitest run packages/experimental/dsh-downloader/tests/
+# 独立插件仓构建、单测、打包与冷安装布局验收
+./scripts/build-bundle.sh
+./node_modules/.bin/vitest run --coverage
+./scripts/pack.sh
+./scripts/verify-install.sh
 ```
 
 浏览器（临时安装后）：
@@ -230,9 +232,9 @@ pnpm vitest run packages/experimental/dsh-downloader/tests/
 6. 测试连接确认不保存、不添加下载任务；
 7. 卸载后确认 profile 恢复（含坑 6 的残留）。
 
-## 实测记录（2026-11-14）
+## 历史实测记录（2026-11-14）
 
-`dsh-downloader` 0.6.0，web profile 临时 `link:` 安装：
+早期 `dsh-downloader` 0.6.0 在 web profile 中的临时安装验证记录（当时曾用 `link:` 临时测试；现行流程请一律改用 `.tgz` 打包安装）：
 
 - 设置页初始值 `f=2`、`c=0_0`、`endpoint=http://10.0.0.7:8082/jsonrpc`；
 - 保存 `f=1` 后 patch 写入 `qualityFilter: "1"`；
