@@ -176,9 +176,9 @@ export function SettingsPage({ view, form, t, download }: PluginConfigViewProps 
 ```sh
 ./scripts/pack.sh
 export DSH_HOME="$(mktemp -d)"
-# 在临时隔离目录内初始化 web profile 并安装 .tgz 绝对路径
-dsh --profile web --from-default-profile web
+# 在临时隔离目录内安装 .tgz 绝对路径（首次 --profile web 会自动按内置 Web 模板初始化，不要对内置名 web 传 --from-default-profile）
 dsh plugin --profile web add "$(pwd)/dist/<name>-<version>.tgz"
+dsh --profile web
 # 若通过运行中的 DSH 调用 plugin_manager，target 也必须传绝对路径（rc.5 的 parseInstallSpec 会拒绝相对路径）
 # plugin_manager { action: "install_bundle", target: "/abs/path/to/dist/<name>-<version>.tgz" }
 ```
