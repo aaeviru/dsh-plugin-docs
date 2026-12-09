@@ -36,14 +36,20 @@
 
 资料调查、文档修改与分支交付遵循 [文档仓库工作流](docs/workflow.md)。其中安装命令、权限和 API 等指导按实际影响验证；第 08 篇描述的是插件实现任务的派发经验。
 
-## 环境
+## 环境与两种开发形态
 
-本笔记基于：
+本笔记最初基于 **DSH 源码树内开发**（in-tree monorepo，01–08 篇）：
 
-- Ubuntu 22.04
+- Ubuntu 22.04 / WSL2
 - Node.js 26
 - pnpm workspace（`packages/*/*`）
 - DSH 源码检出，插件放在 `packages/experimental/`
 
+当前独立的外部插件仓库（如 `dsh-media-library`、`dsh-downloader`）已统一采用 **独立仓库 + 只读 `deepseek-harness` 参考检出**（已验证至 `dsh-v0.2.2-rc.5`）：
+
+- 不向 `deepseek-harness` 写入源码，也不修改其 `tsconfig.*.json` 或 `pnpm-lock.yaml`（前提：只读 `deepseek-harness` 已执行过 `pnpm install --frozen-lockfile && pnpm run build:artifacts`，并通过 `DSH_HARNESS_DIR` 指定路径）；
+- 通过插件仓内 `./scripts/build-bundle.sh` 软链只读构建产物、运行本仓 `scripts/generate-typert.ts` 并产出 `bundle/`；
+- 通过 `./scripts/pack.sh` 打出 `.tgz` 并在隔离 `DSH_HOME` profile 中冷安装验收（见 [12](docs/12-install-to-desktop.md)、[13](docs/13-link-vs-copy.md)）。
+
 > 11 篇另记 Windows 侧的环境（DSH 桌面版 + Codex CLI），两边边界不同，别混用结论。
-> 12 篇是最后一步：把包装进 Windows 桌面版的 `desktop` profile，两边都会用到。
+> 12 篇是最后一步：把打包后的 `.tgz` 装进 Windows 桌面版的 `desktop` profile，两种形态最终都落在这里。

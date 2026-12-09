@@ -1,5 +1,8 @@
 # 06 实验包隔离：不能进正式 bundle
 
+> **适用范围**：本篇的 `tsconfig.base.json` 别名与 `--patch` overlay 适用于 **DSH 源码树内**实验包。
+> 独立外部插件仓库（`dsh-media-library`、`dsh-downloader`）保持 `deepseek-harness` 只读，不改其 `tsconfig.base.json`，而是通过 `./scripts/pack.sh` 打出 `.tgz` 并在隔离 `DSH_HOME` 的 profile 中冷安装验证（见 [12](12-install-to-desktop.md)）。
+
 ## 规则
 
 `packages/experimental/*` 下的包**不能被任何正式组合挂载**。
