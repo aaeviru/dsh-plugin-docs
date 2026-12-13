@@ -91,7 +91,7 @@ pnpm run build:check                       # host + client 两个聚合
 | `client bundle purity: ...` | 值导入了别的插件 |
 | `missing ## Summary` / `## Model Experience` / `## Known Limitations` | README 缺章节 |
 | `locale: ENOENT ... en.json` | 没有 locale 元数据 |
-| `has no workspace version 0.2.2-rc.5`（旧基线曾报 `0.2.2-alpha.3`） | 源码树内包的 `version` 不是当前工作区版本 |
+| `has no workspace version 0.3.0-rc.1`（旧基线曾报 `0.2.2-rc.5` / `0.2.2-alpha.3`） | 源码树内包的 `version` 不是当前工作区版本 |
 | `must declare "license": "MIT"` | 缺 license |
 | `cannot be generated`（tsconfig paths） | 包名 ≠ 目录名，要手写别名 |
 | `... is stale`（gen-*） | 生成物没重新生成 |

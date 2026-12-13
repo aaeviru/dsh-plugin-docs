@@ -19,7 +19,7 @@
 - 把想让人改的字段标成 `.volatile()`，并在每次操作时用 `config.field.get()` 读当前值；
 - 如果这个插件是安装进 profile 的 bundle，就在客户端注册 `plugins.row.config`，用 Plugins 页传下来的 `form` 渲染自己的控件。
 
-本文最初基于 DSH `0.2.2-rc.1`（`fcc0ad462172522aaf5c93a7b2e01f6b9f0b0159`）和 `dsh-downloader` 0.6.0 实测，后续已在 DSH `0.2.2-rc.5`（含 `dsh-media-library` 与 `dsh-downloader`）复验兼容。相关源码：
+本文最初基于 DSH `0.2.2-rc.1`（`fcc0ad462172522aaf5c93a7b2e01f6b9f0b0159`）和 `dsh-downloader` 0.6.0 实测，后续已在 DSH `0.2.2-rc.5` 与 `0.3.0-rc.1`（含 `dsh-media-library` 0.8.0 与 `dsh-downloader` 0.7.0）复验兼容。相关源码：
 
 - `packages/settings/settings/src/index.ts`：`describe()` / `update()` / `mutate()`、命名空间与 revision
 - `packages/settings/settings/src/schema.ts`：`volatileForm()`，决定哪些字段可编辑
