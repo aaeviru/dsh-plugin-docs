@@ -45,7 +45,7 @@
 - pnpm workspace（`packages/*/*`）
 - DSH 源码检出，插件放在 `packages/experimental/`
 
-当前独立的外部插件仓库（如 `dsh-media-library`、`dsh-downloader`）已统一采用 **独立仓库 + 只读 `deepseek-harness` 参考检出**（已验证至 `dsh-v0.2.2-rc.5`）：
+当前独立的外部插件仓库（如 `dsh-media-library`、`dsh-downloader`）已统一采用 **独立仓库 + 只读 `deepseek-harness` 参考检出**（已验证至 `dsh-v0.3.0-rc.1`，Cordis `4.2.0` + React `19.3` + 动态 `/client` 模块规范）：
 
 - 不向 `deepseek-harness` 写入源码，也不修改其 `tsconfig.*.json` 或 `pnpm-lock.yaml`（前提：只读 `deepseek-harness` 已执行过 `pnpm install --frozen-lockfile && pnpm run build:artifacts`，并通过 `DSH_HARNESS_DIR` 指定路径）；
 - 通过插件仓内 `./scripts/build-bundle.sh` 软链只读构建产物、运行本仓 `scripts/generate-typert.ts` 并产出 `bundle/`；
